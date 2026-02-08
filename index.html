@@ -36,7 +36,6 @@
                         radial-gradient(at 80% 20%, hsla(282, 82%, 54%, .3) 0px, transparent 50%), 
                         radial-gradient(at 20% 80%, hsla(210, 89%, 60%, .3) 0px, transparent 50%),
                         radial-gradient(at 80% 80%, hsla(35, 90%, 60%, .3) 0px, transparent 50%);
-            /* Static — no animation */
         }
 
         #app {
@@ -69,6 +68,7 @@
             transition: opacity 0.6s ease-out, transform 0.6s ease-out;
             pointer-events: none;
             box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-radius: 1.5rem;
         }
         
         .step.active {
@@ -85,6 +85,7 @@
             transition: transform 0.3s ease, box-shadow 0.3s ease;
             will-change: transform;
             box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
+            border-radius: 9999px;
         }
         .btn:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 0 35px var(--accent-glow); }
         .btn:active { transform: translateY(-1px) scale(1); }
@@ -118,6 +119,65 @@
         #polaroid:hover #polaroid-inner { transform: rotateY(0) rotateX(0) scale(1.05); }
 
         .final-wish-text { opacity: 0; transform: translateY(20px); }
+
+        /* ────────────────────────────────────────────────
+           SCROLLABLE + HIDE SCROLLBAR COMPLETELY (including flash)
+        ──────────────────────────────────────────────── */
+        .step {
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Aggressive hide scrollbar – tries to remove even the touch flash */
+        .step::-webkit-scrollbar {
+            width: 0 !important;
+            height: 0 !important;
+            background: transparent !important;
+        }
+
+        .step::-webkit-scrollbar-track,
+        .step::-webkit-scrollbar-thumb {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        /* Firefox / others */
+        .step {
+            scrollbar-width: none;          /* hide completely */
+            -ms-overflow-style: none;       /* IE + Edge legacy */
+        }
+
+        @media (max-height: 750px) {
+            .step {
+                max-height: 82vh;
+                padding-bottom: 7rem;
+            }
+
+            .step .bento-grid,
+            .step p,
+            .step h1,
+            .step h2 {
+                margin-bottom: 2.5rem;
+            }
+
+            .step .btn {
+                margin: 2.5rem auto 3rem;
+                display: block;
+            }
+        }
+
+        @media (max-height: 680px) {
+            .step {
+                max-height: 76vh;
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+        }
+
+        .step {
+            padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+        }
     </style>
 </head>
 <body>
@@ -130,7 +190,6 @@
         </div>
 
         <main id="step-container">
-            <!-- steps unchanged -->
             <div id="step1" class="step max-w-lg p-8 rounded-2xl text-center">
                 <div class="anim-child text-7xl mb-6 heart-beat">🎂</div>
                 <h1 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-4">Hey Jordan,</h1>
@@ -181,7 +240,7 @@
                 <h2 class="anim-child text-4xl md:text-5xl font-bold text-gradient mb-4">My Wish For You</h2>
                 <p class="anim-child text-gray-300 mb-8 text-lg">May the next year bring you all the love, success, and pure happiness you so rightfully deserve. May your dreams soar higher than ever.</p>
                 <div class="h-20 flex items-center justify-center">
-                     <p id="final-wish" class="final-wish-text font-bold text-xl text-pink-300">Happy Birthday,Jordan</p>
+                     <p id="final-wish" class="final-wish-text font-bold text-xl text-pink-300">Happy Birthday, Jordan</p>
                 </div>
                 <button id="confetti-btn" class="anim-child btn text-white py-3 px-10 rounded-full">Celebrate!</button>
                 <footer class="anim-child mt-12 text-gray-500 text-sm"></footer>
@@ -197,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function initThreeJS() {
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.z = 70; // further back for wider spread
+        camera.position.z = 70;
 
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -210,7 +269,6 @@ document.addEventListener('DOMContentLoaded', () => {
         directionalLight.position.set(5, 10, 7);
         scene.add(directionalLight);
 
-        // 🎂 More cakes, wider diffusion
         const cakeTypes = [
             { name: 'round', colors: [0xffd1dc, 0xffb6c1, 0xffffff], candleColor: 0xff4500 },
             { name: 'square', colors: [0xadd8e6, 0x87ceeb, 0xffffff], candleColor: 0x0000ff },
@@ -221,7 +279,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const type = cakeTypes[i % cakeTypes.length];
             const cakeGroup = new THREE.Group();
 
-            // Cake shape code (same as before - round, square, dome)
             if (type.name === 'round') {
                 const bottom = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 1.4, 32), new THREE.MeshPhongMaterial({ color: type.colors[0] }));
                 bottom.position.y = -1.2; cakeGroup.add(bottom);
@@ -248,9 +305,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const flame = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.4, 16), new THREE.MeshPhongMaterial({ color: type.candleColor, emissive: type.candleColor }));
             flame.position.y = 4.0; flame.rotation.x = Math.PI; cakeGroup.add(flame);
 
-            // Better diffusion: fully random angle + very wide radius range
             const angle = Math.random() * Math.PI * 2;
-            const radius = 30 + Math.random() * 45; // very wide spread
+            const radius = 30 + Math.random() * 45;
             cakeGroup.position.x = Math.cos(angle) * radius;
             cakeGroup.position.z = Math.sin(angle) * radius;
             cakeGroup.position.y = (Math.random() - 0.5) * 40;
@@ -259,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             cakeGroup.userData = {
                 orbitRadius: radius,
-                orbitSpeed: (Math.random() * 0.0008 + 0.0003) * (Math.random() > 0.5 ? 1 : -1), // varied speed + direction
+                orbitSpeed: (Math.random() * 0.0008 + 0.0003) * (Math.random() > 0.5 ? 1 : -1),
                 baseAngle: angle,
                 selfRotationX: (Math.random() - 0.5) * 0.018,
                 selfRotationY: (Math.random() - 0.5) * 0.022,
@@ -271,7 +327,6 @@ document.addEventListener('DOMContentLoaded', () => {
             scene.add(cakeGroup);
         }
 
-        // ❤️ 4 hearts — wider spread
         const heartShape = new THREE.Shape();
         heartShape.moveTo(25, 25); heartShape.bezierCurveTo(25, 25, 20, 0, 0, 0);
         heartShape.bezierCurveTo(-30, 0, -30, 35, -30, 35); heartShape.bezierCurveTo(-30, 55, -10, 77, 25, 95);
@@ -305,7 +360,6 @@ document.addEventListener('DOMContentLoaded', () => {
             scene.add(heart);
         }
 
-        // 🎈 Balloons — 12 + wider spread
         const balloonGeometry = new THREE.SphereGeometry(1.8, 32, 32);
         const balloonColors = [0xff69b4, 0xffa07a, 0xffc0cb, 0xffd700, 0xff4500];
         for (let i = 0; i < 12; i++) {
@@ -338,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function animate() {
         requestAnimationFrame(animate);
-        const time = Date.now() * 0.0012; // slightly faster overall
+        const time = Date.now() * 0.0012;
 
         extras.forEach(obj => {
             if (obj.userData.orbitRadius) {
@@ -361,7 +415,6 @@ document.addEventListener('DOMContentLoaded', () => {
         renderer.setSize(window.innerWidth, window.innerHeight);
     }, false);
 
-    // Steps and progress (unchanged)
     const totalSteps = 5;
     let currentStep = 1;
     const progressBar = document.getElementById('progress-bar');
